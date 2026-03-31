@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What Does Love Smell Like?</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #F5F0EB;
+      font-family: 'EB Garamond', 'Georgia', serif;
+      color: #3A322A;
+    }
+    canvas { display: block; cursor: crosshair; }
+
+    /* ── Overlays ── */
+    .overlay {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 20;
+      transition: opacity 0.8s ease;
+    }
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .overlay-bg {
+      position: absolute; inset: 0;
+      background: rgba(245, 240, 235, 0.92);
+      backdrop-filter: blur(6px);
+    }
+
+    .overlay-content {
+      position: relative; z-index: 1;
+      text-align: center;
+      max-width: 520px;
+      padding: 40px;
+    }
+
+    /* ── Intro ── */
+    .intro-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: clamp(32px, 5vw, 52px);
+      line-height: 1.2;
+      color: #3A322A;
+      margin-bottom: 32px;
+      letter-spacing: 0.5px;
+    }
+    .intro-title em {
+      font-style: italic;
+      font-weight: 400;
+      color: #9E5A54;
+    }
+    .intro-poem {
+      font-size: 16px;
+      line-height: 2;
+      color: #7A6E60;
+      margin-bottom: 48px;
+      font-style: italic;
+    }
+    .intro-poem br { content: ''; display: block; margin-top: 4px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      padding: 13px 44px;
+      border: 1.5px solid #3A322A;
+      background: transparent;
+      color: #3A322A;
+      cursor: pointer;
+      transition: all 0.35s ease;
+      text-transform: lowercase;
+    }
+    .btn:hover { background: #3A322A; color: #F5F0EB; }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .btn:disabled:hover { background: transparent; color: #3A322A; }
+    .btn-warm {
+      border-color: #9E5A54;
+      color: #9E5A54;
+    }
+    .btn-warm:hover { background: #9E5A54; color: #F5F0EB; }
+    .btn-small {
+      font-size: 14px;
+      padding: 8px 24px;
+      letter-spacing: 1.5px;
+    }
+
+    /* ── Input Stage ── */
+    .input-heading {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 400;
+      font-size: 26px;
+      margin-bottom: 8px;
+      color: #3A322A;
+    }
+    .input-sub {
+      font-size: 15px;
+      color: #9A8E7A;
+      margin-bottom: 40px;
+      font-style: italic;
+      line-height: 1.7;
+    }
+    .input-fields { margin-bottom: 36px; }
+    .input-row {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .input-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 14px;
+      font-weight: 500;
+      color: #A89A88;
+      letter-spacing: 1px;
+      text-transform: lowercase;
+      white-space: nowrap;
+      min-width: 60px;
+      text-align: right;
+    }
+    .input-field {
+      flex: 1;
+      font-family: 'EB Garamond', serif;
+      font-size: 20px;
+      color: #3A322A;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #D0C8BC;
+      padding: 6px 0;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .input-field:focus { border-bottom-color: #9E5A54; }
+    .input-field::placeholder { color: #C8BEB0; font-style: italic; }
+
+    /* ── Draw Stage Header ── */
+    #draw-header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px 18px;
+      background: linear-gradient(to bottom, rgba(245,240,235,0.95) 60%, rgba(245,240,235,0));
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+    #draw-header.hidden { opacity: 0; }
+    .draw-word {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px;
+      font-weight: 400;
+      font-style: italic;
+      color: #9E5A54;
+      margin-bottom: 4px;
+    }
+    .draw-step {
+      font-size: 12px;
+      color: #B0A494;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .draw-prompt {
+      font-size: 14px;
+      color: #8A7E6E;
+      font-style: italic;
+    }
+
+    /* ── Draw Toolbar ── */
+    #draw-toolbar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 12px 28px;
+      background: rgba(240, 236, 230, 0.88);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(200, 192, 180, 0.5);
+      transition: opacity 0.5s;
+    }
+    #draw-toolbar.hidden { opacity: 0; pointer-events: none; }
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tool-label {
+      font-size: 11px;
+      color: #A09484;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tool-sep {
+      width: 1px;
+      height: 28px;
+      background: #D4CCC0;
+      flex-shrink: 0;
+    }
+
+    /* Brush buttons */
+    .brush-btn {
+      width: 32px; height: 32px;
+      border: 1.5px solid #C8C0B4;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brush-btn:hover { border-color: #8A7E6E; }
+    .brush-btn.active { border-color: #9E5A54; background: rgba(158,90,84,0.08); box-shadow: 0 0 0 2px rgba(158,90,84,0.15); }
+    .brush-btn svg { width: 16px; height: 16px; }
+    .brush-btn svg path, .brush-btn svg circle, .brush-btn svg line { stroke: #8A7E6E; }
+    .brush-btn.active svg path, .brush-btn.active svg circle, .brush-btn.active svg line { stroke: #9E5A54; }
+
+    /* Palette swatches */
+    .palette-btn {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      padding: 0;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+    }
+    .palette-btn:hover { transform: scale(1.15); }
+    .palette-btn.active { border-color: #3A322A; transform: scale(1.15); }
+
+    /* Range sliders */
+    .tool-range {
+      -webkit-appearance: none; appearance: none;
+      width: 80px; height: 2px;
+      background: #D0C8BC; border-radius: 1px; outline: none;
+    }
+    .tool-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px; height: 12px;
+      background: #8A7E6E; border-radius: 50%;
+      cursor: pointer; border: 2px solid #F0EBE5;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .tool-range::-moz-range-thumb {
+      width: 12px; height: 12px;
+      background: #8A7E6E; border-radius: 50%;
+      cursor: pointer; border: 2px solid #F0EBE5;
+    }
+    .tool-actions {
+      margin-left: auto;
+      display: flex; gap: 10px;
+    }
+
+    /* ── Reveal UI ── */
+    #reveal-ui {
+      position: fixed;
+      bottom: 28px;
+      left: 50%; transform: translateX(-50%);
+      z-index: 10;
+      display: flex; gap: 14px;
+      transition: opacity 0.5s;
+    }
+    #reveal-ui.hidden { opacity: 0; pointer-events: none; }
+
+    /* ── Transition overlay ── */
+    #transition-overlay {
+      position: fixed; inset: 0;
+      z-index: 30;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column;
+      background: rgba(245, 240, 235, 0.96);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+    #transition-overlay.visible { opacity: 1; pointer-events: auto; }
+    .trans-step {
+      font-size: 12px;
+      color: #B0A494;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .trans-word {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 38px;
+      font-weight: 300;
+      font-style: italic;
+      color: #9E5A54;
+      margin-bottom: 14px;
+    }
+    .trans-prompt {
+      font-size: 15px;
+      color: #8A7E6E;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ INTRO OVERLAY ═══ -->
+<div id="intro-overlay" class="overlay">
+  <div class="overlay-bg"></div>
+  <div class="overlay-content">
+    <h1 class="intro-title">What Does <em>Love</em><br>Smell Like?</h1>
+    <p class="intro-poem">
+      Close your eyes and breathe in.<br>
+      Somewhere between memory and skin,<br>
+      love has a scent — faint, layered, yours alone.<br><br>
+      Name three smells that hold love for you,<br>
+      then draw each one — not the object,<br>
+      but the feeling it leaves behind.<br><br>
+      Your three layers will be gathered together<br>
+      into a small, soft sachet — a portable artifact<br>
+      of how love smells to you.
+    </p>
+    <button class="btn" id="btn-begin">begin</button>
+  </div>
+</div>
+
+<!-- ═══ INPUT OVERLAY ═══ -->
+<div id="input-overlay" class="overlay hidden">
+  <div class="overlay-bg"></div>
+  <div class="overlay-content">
+    <h2 class="input-heading">Name three scents</h2>
+    <p class="input-sub">
+      What smells remind you of love, intimacy, or someone dear?<br>
+      Food, weather, fabric, skin — anything.
+    </p>
+    <div class="input-fields">
+      <div class="input-row">
+        <span class="input-label">first</span>
+        <input type="text" class="input-field" id="word-0" placeholder="e.g. fresh bread" maxlength="24">
+      </div>
+      <div class="input-row">
+        <span class="input-label">second</span>
+        <input type="text" class="input-field" id="word-1" placeholder="e.g. rain on soil" maxlength="24">
+      </div>
+      <div class="input-row">
+        <span class="input-label">third</span>
+        <input type="text" class="input-field" id="word-2" placeholder="e.g. old perfume" maxlength="24">
+      </div>
+    </div>
+    <button class="btn btn-warm" id="btn-continue" disabled>continue</button>
+  </div>
+</div>
+
+<!-- ═══ DRAW HEADER ═══ -->
+<div id="draw-header" class="hidden">
+  <div class="draw-step" id="draw-step-label">scent 1 of 3</div>
+  <div class="draw-word" id="draw-word-label"></div>
+  <div class="draw-prompt">draw how this smell feels when it becomes love</div>
+</div>
+
+<!-- ═══ DRAW TOOLBAR ═══ -->
+<div id="draw-toolbar" class="hidden">
+  <div class="tool-group">
+    <span class="tool-label">Brush</span>
+    <div id="brush-btns"></div>
+  </div>
+  <div class="tool-sep"></div>
+  <div class="tool-group">
+    <span class="tool-label">Color</span>
+    <div id="palette-btns" style="display:flex;gap:5px;"></div>
+  </div>
+  <div class="tool-sep"></div>
+  <div class="tool-group">
+    <span class="tool-label">Spread</span>
+    <input type="range" class="tool-range" id="spread-slider" min="0" max="100" value="50">
+  </div>
+  <div class="tool-sep"></div>
+  <div class="tool-group">
+    <span class="tool-label">Intensity</span>
+    <input type="range" class="tool-range" id="intensity-slider" min="0" max="100" value="50">
+  </div>
+  <div class="tool-actions">
+    <button class="btn btn-small" id="btn-clear-layer">clear</button>
+    <button class="btn btn-small btn-warm" id="btn-next-word">save & next</button>
+  </div>
+</div>
+
+<!-- ═══ TRANSITION OVERLAY ═══ -->
+<div id="transition-overlay">
+  <div class="trans-step" id="trans-step"></div>
+  <div class="trans-word" id="trans-word"></div>
+  <div class="trans-prompt">draw how this smell feels when it becomes love</div>
+</div>
+
+<!-- ═══ REVEAL UI ═══ -->
+<div id="reveal-ui" class="hidden">
+  <button class="btn btn-small" id="btn-restart">start over</button>
+  <button class="btn btn-small btn-warm" id="btn-save">save image</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// CONSTANTS & DATA
+// ═══════════════════════════════════════════════════
+
+const STAGES = { INTRO: 0, INPUT: 1, DRAW: 2, REVEAL: 3 };
+
+const BRUSH_NAMES = ['mist', 'watercolor', 'stitch', 'particle', 'grain'];
+const BRUSH_LABELS = ['Mist', 'Watercolor', 'Stitch', 'Particle', 'Grain'];
+
+const PALETTES = [
+  { name: 'Rose',     colors: ['#D98A8A','#C46868','#EABCB8','#B05050','#F0D0CC'] },
+  { name: 'Honey',    colors: ['#CDA050','#E0C070','#B88030','#E8D498','#A06820'] },
+  { name: 'Lavender', colors: ['#A890C0','#8868A8','#C0B0D4','#705898','#D4C8E0'] },
+  { name: 'Sage',     colors: ['#80A070','#608850','#98B488','#486838','#B0C8A0'] },
+  { name: 'Ocean',    colors: ['#6890B0','#487898','#88A8C0','#386080','#A0C0D0'] },
+];
+
+const TOOLBAR_H = 56;
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+
+let stage = STAGES.INTRO;
+let drawIndex = 0;
+let smellWords = ['', '', ''];
+let layers = [];
+let activeBrush = 0;
+let activePalette = 0;
+let spreadAmt = 50;
+let intensityAmt = 50;
+
+let revealFrame = 0;
+let ambientDots = [];
+let scentDots = [];
+
+let sacW, sacH, sacCX, sacCY;
+let cachedSachetPts = {};
+
+// ═══════════════════════════════════════════════════
+// P5 LIFECYCLE
+// ═══════════════════════════════════════════════════
+
+function setup() {
+  let c = createCanvas(windowWidth, windowHeight);
+  pixelDensity(1);
+
+  for (let i = 0; i < 3; i++) {
+    layers.push(createGraphics(width, height));
+  }
+
+  computeSachetDims();
+
+  for (let i = 0; i < 40; i++) {
+    ambientDots.push({
+      x: random(width), y: random(height),
+      vx: random(-0.2, 0.2), vy: random(-0.35, -0.05),
+      sz: random(1, 3.5), a: random(15, 50),
+      col: random(['#D8A8A0','#C8B898','#A8B8C0','#B8A8C8','#C0BEA0'])
+    });
+  }
+
+  initUI();
+}
+
+function draw() {
+  background(245, 240, 235);
+  drawAmbient();
+
+  if (stage === STAGES.DRAW) {
+    drawDrawingStage();
+  } else if (stage === STAGES.REVEAL) {
+    drawRevealStage();
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  computeSachetDims();
+}
+
+function computeSachetDims() {
+  sacW = min(width * 0.3, 240);
+  sacH = sacW * 1.35;
+  sacCX = width / 2;
+  sacCY = height / 2 - 10;
+  cachedSachetPts = {};
+}
+
+// ═══════════════════════════════════════════════════
+// AMBIENT PARTICLES (background atmosphere)
+// ═══════════════════════════════════════════════════
+
+function drawAmbient() {
+  for (let d of ambientDots) {
+    d.x += d.vx;
+    d.y += d.vy;
+    if (d.y < -10) { d.y = height + 10; d.x = random(width); }
+    if (d.x < -10) d.x = width + 10;
+    if (d.x > width + 10) d.x = -10;
+
+    let c = color(d.col);
+    c.setAlpha(d.a);
+    noStroke();
+    fill(c);
+    ellipse(d.x, d.y, d.sz);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// DRAW STAGE — canvas rendering
+// ═══════════════════════════════════════════════════
+
+function drawDrawingStage() {
+  image(layers[drawIndex], 0, 0);
+  drawSachetGuide();
+  drawBrushCursor();
+}
+
+function drawSachetGuide() {
+  push();
+  noFill();
+  stroke(180, 170, 158, 35);
+  strokeWeight(1);
+  drawingContext.setLineDash([4, 6]);
+  beginShape();
+  let pts = getSachetBodyPoints(sacCX, sacCY, sacW, sacH);
+  for (let p of pts) vertex(p.x, p.y);
+  endShape(CLOSE);
+  drawingContext.setLineDash([]);
+  pop();
+}
+
+function drawBrushCursor() {
+  if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;
+  let palette = PALETTES[activePalette];
+  let c = color(palette.colors[0]);
+  let sz = map(spreadAmt, 0, 100, 10, 48);
+
+  noFill();
+  stroke(red(c), green(c), blue(c), 70);
+  strokeWeight(1);
+  ellipse(mouseX, mouseY, sz, sz);
+  fill(red(c), green(c), blue(c), 140);
+  noStroke();
+  ellipse(mouseX, mouseY, 3, 3);
+}
+
+// ═══════════════════════════════════════════════════
+// BRUSH SYSTEM — 5 expressive brush types
+// ═══════════════════════════════════════════════════
+
+function applyBrush(x, y, px, py) {
+  let g = layers[drawIndex];
+  let d = dist(x, y, px, py);
+  let steps = max(1, floor(d / 2.5));
+
+  for (let i = 0; i <= steps; i++) {
+    let t = steps === 0 ? 0 : i / steps;
+    let ix = lerp(px, x, t);
+    let iy = lerp(py, y, t);
+
+    switch (BRUSH_NAMES[activeBrush]) {
+      case 'mist':       brushMist(g, ix, iy); break;
+      case 'watercolor': brushWatercolor(g, ix, iy); break;
+      case 'stitch':     brushStitch(g, ix, iy, x, y, px, py); break;
+      case 'particle':   brushParticle(g, ix, iy); break;
+      case 'grain':      brushGrain(g, ix, iy); break;
+    }
+  }
+}
+
+function bColor(alphaMin, alphaMax) {
+  let palette = PALETTES[activePalette];
+  let c = color(random(palette.colors));
+  let a = random(
+    map(intensityAmt, 0, 100, alphaMin * 0.2, alphaMin),
+    map(intensityAmt, 0, 100, alphaMax * 0.2, alphaMax)
+  );
+  c.setAlpha(a);
+  return c;
+}
+
+function bSpread() {
+  return map(spreadAmt, 0, 100, 4, 44);
+}
+
+function brushMist(g, x, y) {
+  let sp = bSpread();
+  let n = floor(map(intensityAmt, 0, 100, 2, 12));
+  for (let i = 0; i < n; i++) {
+    let ox = randomGaussian(0, sp * 0.45);
+    let oy = randomGaussian(0, sp * 0.45);
+    let sz = random(1.5, 5);
+    g.noStroke();
+    g.fill(bColor(25, 80));
+    g.ellipse(x + ox, y + oy, sz, sz);
+  }
+  if (random() > 0.6) {
+    g.fill(bColor(6, 20));
+    g.noStroke();
+    g.ellipse(
+      x + randomGaussian(0, sp * 0.8),
+      y + randomGaussian(0, sp * 0.6),
+      random(8, 20), random(5, 12)
+    );
+  }
+}
+
+function brushWatercolor(g, x, y) {
+  let sp = bSpread() * 1.2;
+  let n = floor(map(intensityAmt, 0, 100, 1, 4));
+  for (let i = 0; i < n; i++) {
+    let ox = random(-sp * 0.5, sp * 0.5);
+    let oy = random(-sp * 0.5, sp * 0.5);
+    let sz = random(sp * 0.6, sp * 1.8);
+    g.noStroke();
+    g.fill(bColor(4, 14));
+    g.ellipse(x + ox, y + oy, sz, sz * random(0.8, 1.2));
+  }
+  if (random() > 0.5) {
+    g.fill(bColor(2, 8));
+    g.noStroke();
+    let sz = random(sp * 1.2, sp * 2.5);
+    g.ellipse(x + random(-sp, sp) * 0.3, y + random(-sp, sp) * 0.3, sz, sz * random(0.7, 1.3));
+  }
+}
+
+function brushStitch(g, x, y, ex, ey, sx, sy) {
+  let sp = bSpread() * 0.5;
+  let ang = atan2(ey - sy, ex - sx);
+  let n = floor(map(intensityAmt, 0, 100, 1, 4));
+
+  for (let i = 0; i < n; i++) {
+    if (random() > 0.35) continue;
+    let perp = ang + HALF_PI;
+    let off = random(-sp, sp);
+    let px = x + cos(perp) * off;
+    let py = y + sin(perp) * off;
+    let len = random(3, 10);
+    let c = bColor(80, 210);
+    g.stroke(c);
+    g.strokeWeight(random(0.8, 2.2));
+    g.line(px, py, px + cos(ang) * len, py + sin(ang) * len);
+
+    if (random() > 0.55) {
+      let cs = 2;
+      g.line(px - cs, py - cs, px + cs, py + cs);
+      g.line(px + cs, py - cs, px - cs, py + cs);
+    }
+  }
+}
+
+function brushParticle(g, x, y) {
+  let sp = bSpread();
+  let n = floor(map(intensityAmt, 0, 100, 4, 22));
+  for (let i = 0; i < n; i++) {
+    let a = random(TWO_PI);
+    let r = random(0, sp);
+    let sz = random(0.5, 2.8);
+    g.noStroke();
+    g.fill(bColor(40, 170));
+    g.ellipse(x + cos(a) * r, y + sin(a) * r, sz, sz);
+  }
+}
+
+function brushGrain(g, x, y) {
+  let sp = bSpread();
+  let n = floor(map(intensityAmt, 0, 100, 6, 30));
+  for (let i = 0; i < n; i++) {
+    let ox = random(-sp, sp);
+    let oy = random(-sp, sp);
+    let nv = noise((x + ox) * 0.025, (y + oy) * 0.025);
+    if (nv < 0.32) continue;
+    let sz = random(0.4, 1.6) * nv;
+    let c = bColor(30, 100);
+    c.setAlpha(alpha(c) * nv);
+    g.noStroke();
+    g.fill(c);
+    g.rect(x + ox, y + oy, sz, sz);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// MOUSE / TOUCH INPUT
+// ═══════════════════════════════════════════════════
+
+function mousePressed() {
+  if (stage !== STAGES.DRAW) return;
+  if (mouseY > height - TOOLBAR_H - 10) return;
+  applyBrush(mouseX, mouseY, mouseX, mouseY);
+}
+
+function mouseDragged() {
+  if (stage !== STAGES.DRAW) return;
+  if (mouseY > height - TOOLBAR_H - 10) return;
+  applyBrush(mouseX, mouseY, pmouseX, pmouseY);
+  return false;
+}
+
+function touchMoved() {
+  if (stage === STAGES.DRAW) return false;
+}
+
+// ═══════════════════════════════════════════════════
+// SACHET SHAPE — organic pouch silhouette
+// ═══════════════════════════════════════════════════
+
+function getSachetBodyPoints(cx, cy, w, h) {
+  let key = cx + ',' + cy + ',' + w.toFixed(1) + ',' + h.toFixed(1);
+  if (cachedSachetPts[key]) return cachedSachetPts[key];
+
+  let pts = [];
+  let steps = 120;
+  noiseSeed(42);
+  for (let i = 0; i <= steps; i++) {
+    let angle = TWO_PI * i / steps - HALF_PI;
+    let bx = cos(angle);
+    let by = sin(angle);
+
+    let yNorm = by;
+    let wFactor;
+    if (yNorm < -0.3) {
+      let lt = (yNorm + 1) / 0.7;
+      wFactor = 0.32 + 0.68 * pow(lt, 0.55);
+    } else if (yNorm > 0.75) {
+      let lt = (yNorm - 0.75) / 0.25;
+      wFactor = 1.0 - 0.12 * lt;
+    } else {
+      wFactor = 1.0;
+    }
+
+    let wobble = (noise(i * 0.09, 77) - 0.5) * 3;
+    pts.push({
+      x: cx + bx * (w / 2) * wFactor + wobble,
+      y: cy + by * (h / 2) + wobble * 0.3
+    });
+  }
+  cachedSachetPts[key] = pts;
+  return pts;
+}
+
+function drawSachetBodyShape(g, cx, cy, w, h) {
+  g.beginShape();
+  let pts = getSachetBodyPoints(cx, cy, w, h);
+  for (let p of pts) g.vertex(p.x, p.y);
+  g.endShape(CLOSE);
+}
+
+// ═══════════════════════════════════════════════════
+// REVEAL — final sachet composition
+// ═══════════════════════════════════════════════════
+
+function buildSachet() {
+  scentDots = [];
+  for (let i = 0; i < 35; i++) {
+    scentDots.push({
+      x: sacCX + random(-sacW * 0.8, sacW * 0.8),
+      y: sacCY + random(-sacH * 0.3, sacH * 0.5),
+      vx: random(-0.15, 0.15),
+      vy: random(-0.5, -0.08),
+      sz: random(1, 3),
+      a: random(20, 60),
+      col: random(PALETTES[floor(random(PALETTES.length))].colors),
+      life: random(200, 500),
+      age: 0
+    });
+  }
+  revealFrame = 0;
+}
+
+function drawRevealStage() {
+  revealFrame++;
+  let breathe = sin(revealFrame * 0.018) * 2.5;
+
+  drawRevealGlow();
+
+  push();
+  translate(sacCX, sacCY);
+  scale(1 + breathe * 0.003);
+  translate(-sacCX, -sacCY);
+
+  drawSachetBase(sacCX, sacCY, sacW, sacH);
+
+  // Three scent layers clipped directly to the sachet body shape
+  let clipPts = getSachetBodyPoints(sacCX, sacCY, sacW * 0.92, sacH * 0.92);
+  drawingContext.save();
+  drawingContext.beginPath();
+  drawingContext.moveTo(clipPts[0].x, clipPts[0].y);
+  for (let j = 1; j < clipPts.length; j++) {
+    drawingContext.lineTo(clipPts[j].x, clipPts[j].y);
+  }
+  drawingContext.closePath();
+  drawingContext.clip();
+  for (let i = 0; i < 3; i++) {
+    image(layers[i], 0, 0);
+  }
+  drawingContext.restore();
+
+  drawSachetTexture(sacCX, sacCY, sacW, sacH);
+  drawSachetBorder(sacCX, sacCY, sacW, sacH);
+  drawSachetTop(sacCX, sacCY, sacW, sacH);
+  drawSachetBottom(sacCX, sacCY, sacW, sacH);
+  pop();
+
+  drawScentParticles();
+
+  // Words displayed in a row below the sachet
+  push();
+  textAlign(CENTER, CENTER);
+  noStroke();
+  let wordsY = sacCY + sacH / 2 + 100;
+  fill(100, 88, 72, 120);
+  textFont('Cormorant Garamond');
+  textStyle(ITALIC);
+  textSize(18);
+  text(smellWords.join('    \u00B7    '), width / 2, wordsY);
+  pop();
+
+  drawRevealTitle();
+  drawRevealFrame();
+}
+
+function drawRevealGlow() {
+  let pulse = sin(revealFrame * 0.012) * 0.2 + 0.8;
+  noStroke();
+  for (let r = 250; r > 0; r -= 8) {
+    let a = map(r, 0, 250, 5, 0) * pulse;
+    fill(248, 242, 236, a);
+    ellipse(sacCX, sacCY, r * 2.2, r * 1.5);
+  }
+}
+
+function drawSachetBase(cx, cy, w, h) {
+  noiseSeed(42);
+  randomSeed(42);
+  noStroke();
+  fill(180, 170, 158, 12);
+  for (let i = 4; i > 0; i--) {
+    ellipse(cx + 2, cy + 4, w + i * 10, h + i * 8);
+  }
+
+  fill(235, 228, 218);
+  noStroke();
+  beginShape();
+  let basePts = getSachetBodyPoints(cx, cy, w, h);
+  for (let p of basePts) vertex(p.x, p.y);
+  endShape(CLOSE);
+
+  stroke(220, 212, 200, 30);
+  strokeWeight(0.4);
+  for (let ly = cy - h / 2 + 8; ly < cy + h / 2 - 8; ly += 3) {
+    let yNorm = (ly - cy) / (h / 2);
+    let widthAtY;
+    if (yNorm < -0.3) {
+      let lt = (yNorm + 1) / 0.7;
+      widthAtY = (0.32 + 0.68 * pow(lt, 0.55)) * w / 2;
+    } else if (yNorm > 0.75) {
+      let lt = (yNorm - 0.75) / 0.25;
+      widthAtY = (1.0 - 0.12 * lt) * w / 2;
+    } else {
+      widthAtY = w / 2;
+    }
+    widthAtY *= 0.85;
+    if (widthAtY > 6) {
+      line(cx - widthAtY + random(-0.5, 0.5), ly + random(-0.3, 0.3),
+           cx + widthAtY + random(-0.5, 0.5), ly + random(-0.3, 0.3));
+    }
+  }
+  randomSeed(Date.now());
+}
+
+function drawSachetTexture(cx, cy, w, h) {
+  noiseSeed(42);
+  randomSeed(42);
+  let sp = 10;
+  strokeWeight(0.6);
+  for (let x = cx - w / 2; x < cx + w / 2; x += sp) {
+    for (let y = cy - h / 2; y < cy + h / 2; y += sp) {
+      let dx = (x - cx) / (w / 2 * 0.88);
+      let dy = (y - cy) / (h / 2 * 0.88);
+      if (dx * dx + dy * dy < 1) {
+        let nv = noise(x * 0.04, y * 0.04);
+        stroke(200, 192, 180, 25 + nv * 20);
+        let s = sp * 0.2;
+        line(x - s, y - s, x + s, y + s);
+        line(x + s, y - s, x - s, y + s);
+      }
+    }
+  }
+
+  strokeWeight(0.7);
+  for (let x = cx - w / 2 + 15; x < cx + w / 2 - 15; x += 10) {
+    let dx = (x - cx) / (w / 2 * 0.8);
+    if (dx * dx < 1) {
+      stroke(195, 165, 110, 35);
+      let sz = 3.5;
+      line(x, cy - sz, x + sz, cy);
+      line(x + sz, cy, x, cy + sz);
+      line(x, cy + sz, x - sz, cy);
+      line(x - sz, cy, x, cy - sz);
+    }
+  }
+  stroke(195, 165, 110, 25);
+  strokeWeight(0.4);
+  let bandHw = w / 2 * 0.75;
+  line(cx - bandHw, cy - 7, cx + bandHw, cy - 7);
+  line(cx - bandHw, cy + 7, cx + bandHw, cy + 7);
+  randomSeed(Date.now());
+}
+
+function drawSachetBorder(cx, cy, w, h) {
+  stroke(160, 148, 130, 70);
+  strokeWeight(1);
+  noFill();
+  let pts = getSachetBodyPoints(cx, cy, w * 0.92, h * 0.92);
+  for (let i = 0; i < pts.length - 1; i++) {
+    if (i % 3 === 2) continue;
+    line(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
+  }
+
+  stroke(195, 165, 110, 28);
+  strokeWeight(0.5);
+  let inner = getSachetBodyPoints(cx, cy, w * 0.78, h * 0.78);
+  for (let i = 0; i < inner.length - 1; i++) {
+    if (i % 4 === 3) continue;
+    line(inner[i].x, inner[i].y, inner[i + 1].x, inner[i + 1].y);
+  }
+}
+
+function drawSachetTop(cx, cy, w, h) {
+  let bodyTop = cy - h / 2;
+  let topPts = getSachetBodyPoints(cx, cy, w, h)
+    .filter(p => p.y < bodyTop + 10);
+  let topMinX = topPts.length ? min(topPts.map(p => p.x)) : cx - 20;
+  let topMaxX = topPts.length ? max(topPts.map(p => p.x)) : cx + 20;
+  let neckW = (topMaxX - topMinX) / 2;
+
+  let bindY = bodyTop - 20;
+
+  stroke(170, 158, 140, 90);
+  strokeWeight(0.8);
+  for (let i = -3; i <= 3; i++) {
+    let x1 = cx + i * max(8, neckW / 3);
+    let x2 = cx + i * 3;
+    line(x1, bodyTop + 4, x2, bindY + 2);
+  }
+
+  stroke(160, 138, 100);
+  strokeWeight(1.8);
+  noFill();
+  for (let i = 0; i < 3; i++) {
+    arc(cx, bindY - 1 + i * 4, 22, 5, 0.1, PI - 0.1);
+  }
+
+  let loopY = bindY - 36;
+  stroke(160, 138, 100);
+  strokeWeight(1.4);
+  noFill();
+  line(cx - 7, bindY - 1, cx - 4, loopY + 14);
+  line(cx + 7, bindY - 1, cx + 4, loopY + 14);
+  strokeWeight(1.7);
+  arc(cx, loopY + 8, 16, 20, PI + 0.35, TWO_PI - 0.35);
+
+  fill(160, 138, 100);
+  noStroke();
+  ellipse(cx, bindY - 1, 6, 4);
+}
+
+function drawSachetBottom(cx, cy, w, h) {
+  randomSeed(99);
+  let bodyBot = cy + h / 2;
+  let knotY = bodyBot + 10;
+
+  stroke(170, 158, 140, 80);
+  strokeWeight(0.7);
+  for (let i = -2; i <= 2; i++) {
+    line(cx + i * 9, bodyBot - 4, cx + i * 2, knotY);
+  }
+
+  fill(160, 138, 100);
+  noStroke();
+  ellipse(cx, knotY, 9, 7);
+
+  let beadY = knotY + 12;
+  stroke(160, 138, 100, 70);
+  strokeWeight(0.7);
+  line(cx, knotY + 3, cx, beadY + 30);
+
+  noStroke();
+  let beadCol = [[195,168,118],[175,100,95],[195,168,118]];
+  let beadSz = [6, 5, 6];
+  for (let i = 0; i < 3; i++) {
+    fill(beadCol[i][0], beadCol[i][1], beadCol[i][2]);
+    ellipse(cx, beadY + i * 11, beadSz[i], beadSz[i]);
+  }
+
+  let tasselTop = beadY + 32;
+  for (let t = -1; t <= 1; t++) {
+    let tx = cx + t * 6;
+    for (let i = 0; i < 5; i++) {
+      let sx = tx + (i - 2) * 2;
+      let ey = tasselTop + 22 + random(0, 12);
+      stroke(175, 100, 95, 110 + random(-20, 20));
+      strokeWeight(0.6);
+      noFill();
+      beginShape();
+      vertex(sx, tasselTop);
+      bezierVertex(
+        sx + random(-2.5, 2.5), tasselTop + (ey - tasselTop) * 0.33,
+        sx + random(-2.5, 2.5), tasselTop + (ey - tasselTop) * 0.66,
+        sx + random(-1, 1), ey
+      );
+      endShape();
+    }
+  }
+  for (let t = -1; t <= 1; t++) {
+    fill(195, 168, 118, 160);
+    noStroke();
+    ellipse(cx + t * 6, tasselTop + 36, 3, 3);
+  }
+  randomSeed(Date.now());
+}
+
+function drawScentParticles() {
+  for (let d of scentDots) {
+    d.x += d.vx + sin(d.age * 0.03) * 0.1;
+    d.y += d.vy;
+    d.age++;
+    let lifeRatio = 1 - d.age / d.life;
+    if (lifeRatio <= 0) {
+      d.x = sacCX + random(-sacW * 0.6, sacW * 0.6);
+      d.y = sacCY + random(-sacH * 0.2, sacH * 0.4);
+      d.age = 0;
+      d.life = random(200, 500);
+    }
+    let c = color(d.col);
+    c.setAlpha(d.a * max(0, lifeRatio));
+    noStroke();
+    fill(c);
+    ellipse(d.x, d.y, d.sz * lifeRatio, d.sz * lifeRatio);
+  }
+}
+
+function drawRevealTitle() {
+  push();
+  textAlign(CENTER, CENTER);
+  noStroke();
+
+  fill(58, 50, 42, 130);
+  textFont('Cormorant Garamond');
+  textSize(16);
+  textStyle(NORMAL);
+  text('What Does Love Smell Like?', width / 2, 36);
+
+  fill(150, 138, 118, 75);
+  textSize(11);
+  text('a love sachet, made from smell, memory, and feeling', width / 2, 56);
+
+  pop();
+}
+
+function drawRevealFrame() {
+  push();
+  let m = 28;
+  noFill();
+  stroke(178, 168, 148, 40);
+  strokeWeight(0.5);
+  rect(m, m, width - m * 2, height - m * 2);
+
+  stroke(178, 168, 148, 60);
+  strokeWeight(0.8);
+  let cl = 14;
+  line(m, m, m + cl, m); line(m, m, m, m + cl);
+  line(width - m, m, width - m - cl, m); line(width - m, m, width - m, m + cl);
+  line(m, height - m, m + cl, height - m); line(m, height - m, m, height - m - cl);
+  line(width - m, height - m, width - m - cl, height - m);
+  line(width - m, height - m, width - m, height - m - cl);
+
+  fill(178, 168, 148, 30);
+  noStroke();
+  for (let i = -2; i <= 2; i++) {
+    ellipse(width / 2 + i * 12, m + 58, 2, 2);
+  }
+
+  pop();
+}
+
+// ═══════════════════════════════════════════════════
+// UI MANAGEMENT
+// ═══════════════════════════════════════════════════
+
+function initUI() {
+  document.getElementById('btn-begin').addEventListener('click', () => {
+    document.getElementById('intro-overlay').classList.add('hidden');
+    document.getElementById('input-overlay').classList.remove('hidden');
+    stage = STAGES.INPUT;
+  });
+
+  const wordInputs = [
+    document.getElementById('word-0'),
+    document.getElementById('word-1'),
+    document.getElementById('word-2')
+  ];
+  const btnContinue = document.getElementById('btn-continue');
+
+  function checkInputs() {
+    let allFilled = wordInputs.every(inp => inp.value.trim().length > 0);
+    btnContinue.disabled = !allFilled;
+  }
+  wordInputs.forEach(inp => inp.addEventListener('input', checkInputs));
+
+  btnContinue.addEventListener('click', () => {
+    smellWords = wordInputs.map(inp => inp.value.trim());
+    document.getElementById('input-overlay').classList.add('hidden');
+    startDrawWord(0);
+  });
+
+  buildBrushButtons();
+  buildPaletteButtons();
+
+  document.getElementById('spread-slider').addEventListener('input', e => {
+    spreadAmt = parseInt(e.target.value);
+  });
+  document.getElementById('intensity-slider').addEventListener('input', e => {
+    intensityAmt = parseInt(e.target.value);
+  });
+
+  document.getElementById('btn-clear-layer').addEventListener('click', () => {
+    layers[drawIndex].clear();
+  });
+
+  document.getElementById('btn-next-word').addEventListener('click', () => {
+    if (drawIndex < 2) {
+      startDrawWord(drawIndex + 1);
+    } else {
+      enterReveal();
+    }
+  });
+
+  document.getElementById('btn-save').addEventListener('click', () => {
+    saveCanvas('love-sachet', 'png');
+  });
+  document.getElementById('btn-restart').addEventListener('click', () => {
+    restartAll();
+  });
+}
+
+function buildBrushButtons() {
+  let container = document.getElementById('brush-btns');
+  container.style.display = 'flex';
+  container.style.gap = '5px';
+
+  const icons = [
+    '<svg viewBox="0 0 16 16"><circle cx="5" cy="8" r="2" fill="none" stroke-width="1.2"/><circle cx="10" cy="6" r="1.5" fill="none" stroke-width="1"/><circle cx="11" cy="11" r="1" fill="none" stroke-width="1"/></svg>',
+    '<svg viewBox="0 0 16 16"><circle cx="6" cy="7" r="4" fill="none" stroke-width="1" opacity="0.7"/><circle cx="10" cy="9" r="3.5" fill="none" stroke-width="1" opacity="0.5"/></svg>',
+    '<svg viewBox="0 0 16 16"><line x1="2" y1="8" x2="6" y2="8" stroke-width="1.5" stroke-dasharray="2 1.5"/><line x1="5" y1="5" x2="5" y2="11" stroke-width="1" stroke-dasharray="1.5 1.5"/><line x1="9" y1="6" x2="14" y2="11" stroke-width="1.5" stroke-dasharray="2 1.5"/></svg>',
+    '<svg viewBox="0 0 16 16"><circle cx="4" cy="5" r="0.8" fill="currentColor"/><circle cx="8" cy="3" r="0.6" fill="currentColor"/><circle cx="12" cy="6" r="1" fill="currentColor"/><circle cx="6" cy="9" r="0.7" fill="currentColor"/><circle cx="10" cy="11" r="0.9" fill="currentColor"/><circle cx="3" cy="12" r="0.6" fill="currentColor"/><circle cx="13" cy="13" r="0.5" fill="currentColor"/></svg>',
+    '<svg viewBox="0 0 16 16"><rect x="3" y="3" width="1" height="1" fill="currentColor" opacity="0.8"/><rect x="6" y="4" width="1" height="1" fill="currentColor" opacity="0.6"/><rect x="9" y="3" width="1" height="1" fill="currentColor" opacity="0.9"/><rect x="12" y="5" width="1" height="1" fill="currentColor" opacity="0.5"/><rect x="4" y="7" width="1" height="1" fill="currentColor" opacity="0.7"/><rect x="7" y="8" width="1" height="1" fill="currentColor" opacity="0.9"/><rect x="10" y="7" width="1" height="1" fill="currentColor" opacity="0.6"/><rect x="5" y="11" width="1" height="1" fill="currentColor" opacity="0.8"/><rect x="8" y="12" width="1" height="1" fill="currentColor" opacity="0.5"/><rect x="11" y="11" width="1" height="1" fill="currentColor" opacity="0.7"/></svg>'
+  ];
+
+  for (let i = 0; i < BRUSH_NAMES.length; i++) {
+    let btn = document.createElement('button');
+    btn.className = 'brush-btn' + (i === 0 ? ' active' : '');
+    btn.innerHTML = icons[i];
+    btn.title = BRUSH_LABELS[i];
+    btn.addEventListener('click', () => {
+      activeBrush = i;
+      container.querySelectorAll('.brush-btn').forEach((b, j) => {
+        b.classList.toggle('active', j === i);
+      });
+    });
+    container.appendChild(btn);
+  }
+}
+
+function buildPaletteButtons() {
+  let container = document.getElementById('palette-btns');
+  for (let i = 0; i < PALETTES.length; i++) {
+    let btn = document.createElement('button');
+    btn.className = 'palette-btn' + (i === 0 ? ' active' : '');
+    btn.style.background = PALETTES[i].colors[0];
+    btn.title = PALETTES[i].name;
+    btn.addEventListener('click', () => {
+      activePalette = i;
+      container.querySelectorAll('.palette-btn').forEach((b, j) => {
+        b.classList.toggle('active', j === i);
+      });
+    });
+    container.appendChild(btn);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// STAGE TRANSITIONS
+// ═══════════════════════════════════════════════════
+
+function startDrawWord(idx) {
+  drawIndex = idx;
+  stage = STAGES.DRAW;
+
+  let transEl = document.getElementById('transition-overlay');
+  document.getElementById('trans-step').textContent = 'scent ' + (idx + 1) + ' of 3';
+  document.getElementById('trans-word').textContent = smellWords[idx];
+  transEl.classList.add('visible');
+
+  document.getElementById('draw-header').classList.add('hidden');
+  document.getElementById('draw-toolbar').classList.add('hidden');
+
+  setTimeout(() => {
+    transEl.classList.remove('visible');
+
+    document.getElementById('draw-step-label').textContent = 'scent ' + (idx + 1) + ' of 3';
+    document.getElementById('draw-word-label').textContent = smellWords[idx];
+    document.getElementById('draw-header').classList.remove('hidden');
+    document.getElementById('draw-toolbar').classList.remove('hidden');
+
+    let nextBtn = document.getElementById('btn-next-word');
+    nextBtn.textContent = idx < 2 ? 'save & next' : 'create sachet';
+  }, 2200);
+}
+
+function enterReveal() {
+  stage = STAGES.REVEAL;
+  document.getElementById('draw-header').classList.add('hidden');
+  document.getElementById('draw-toolbar').classList.add('hidden');
+
+  let transEl = document.getElementById('transition-overlay');
+  document.getElementById('trans-step').textContent = 'combining your three scents';
+  document.getElementById('trans-word').textContent = '...';
+  document.querySelector('#transition-overlay .trans-prompt').textContent =
+    'gathering them into a love sachet';
+  transEl.classList.add('visible');
+
+  setTimeout(() => {
+    buildSachet();
+    transEl.classList.remove('visible');
+    document.getElementById('reveal-ui').classList.remove('hidden');
+    document.querySelector('#transition-overlay .trans-prompt').textContent =
+      'draw how this smell feels when it becomes love';
+  }, 2400);
+}
+
+function restartAll() {
+  stage = STAGES.INTRO;
+  drawIndex = 0;
+  smellWords = ['', '', ''];
+  activeBrush = 0;
+  activePalette = 0;
+  spreadAmt = 50;
+  intensityAmt = 50;
+  revealFrame = 0;
+
+  computeSachetDims();
+
+  for (let i = 0; i < 3; i++) {
+    layers[i].clear();
+  }
+
+  document.getElementById('reveal-ui').classList.add('hidden');
+  document.getElementById('draw-header').classList.add('hidden');
+  document.getElementById('draw-toolbar').classList.add('hidden');
+  document.getElementById('intro-overlay').classList.remove('hidden');
+
+  for (let i = 0; i < 3; i++) {
+    document.getElementById('word-' + i).value = '';
+  }
+  document.getElementById('btn-continue').disabled = true;
+
+  document.getElementById('spread-slider').value = 50;
+  document.getElementById('intensity-slider').value = 50;
+
+  document.querySelectorAll('.brush-btn').forEach((b, j) => b.classList.toggle('active', j === 0));
+  document.querySelectorAll('.palette-btn').forEach((b, j) => b.classList.toggle('active', j === 0));
+}
+</script>
+</body>
+</html>
